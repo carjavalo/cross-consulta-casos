@@ -3,11 +3,19 @@ import { router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 
-interface Props {
-    error?: string | null;
+interface Reciente {
+    ordenumeros: string;
+    procnombres: string | null;
+    ordeestaacs: string | null;
+    ordefecregd: string | null;
 }
 
-export default function CasosIndex({ error }: Props) {
+interface Props {
+    error?: string | null;
+    recientes?: Reciente[];
+}
+
+export default function CasosIndex({ error, recientes = [] }: Props) {
     const [search, setSearch] = useState('');
 
     const handleSearch = (e: React.FormEvent) => {
@@ -51,6 +59,31 @@ export default function CasosIndex({ error }: Props) {
                 {error && (
                     <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         {error}
+                    </div>
+                )}
+
+                {recientes.length > 0 && (
+                    <div className="mt-2">
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                            Casos recientes
+                        </p>
+                        <ul className="divide-y divide-gray-100 overflow-hidden rounded-md border border-gray-200 bg-white">
+                            {recientes.map((r) => (
+                                <li key={r.ordenumeros}>
+                                    <button
+                                        type="button"
+                                        onClick={() => router.get(`/casos/${encodeURIComponent(r.ordenumeros)}`)}
+                                        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-blue-50"
+                                    >
+                                        <span className="font-medium text-[#164ca3]">{r.ordenumeros}</span>
+                                        <span className="flex-1 truncate text-gray-600">{r.procnombres ?? '—'}</span>
+                                        <span className="text-xs text-gray-400">
+                                            {r.ordefecregd ? new Date(r.ordefecregd).toLocaleDateString('es-CO') : ''}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 )}
             </div>

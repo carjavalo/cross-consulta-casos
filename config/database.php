@@ -112,6 +112,22 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        // Conexión dedicada al servidor CROSS (PostgreSQL remoto) para consultas de casos.
+        // Es de solo lectura desde la app; no se usa para migraciones ni sesiones.
+        'cross' => [
+            'driver' => env('CROSS_DB_DRIVER', 'pgsql'),
+            'host' => env('CROSS_DB_HOST', '127.0.0.1'),
+            'port' => env('CROSS_DB_PORT', '5433'),
+            'database' => env('CROSS_DB_DATABASE', 'cross'),
+            'username' => env('CROSS_DB_USERNAME', 'root'),
+            'password' => env('CROSS_DB_PASSWORD', ''),
+            'charset' => env('CROSS_DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => env('CROSS_DB_SCHEMA', 'public'),
+            'sslmode' => env('CROSS_DB_SSLMODE', 'prefer'),
+        ],
+
     ],
 
     /*

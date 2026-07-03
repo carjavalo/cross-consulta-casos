@@ -2,245 +2,259 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use DateTime;
+use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class CasoController extends Controller
 {
-    // ─── Datos de prueba ──────────────────────────────────────────────────────
+    private const CONEXION = 'cross';
 
-    private function casosDemo(): array
+    private const TZ = 'America/Bogota';
+
+    // ─── Helpers ────────────────────────────────────────────────────────────────
+
+    /** Convierte un timestamp Unix a "Y/m/d H:i:s" en hora de Colombia, o null. */
+    private function fechaHora($ts): ?string
     {
-        return [
-            [
-                'ordenumeros'  => 'ORD-2026-001',
-                'procnombres'  => 'Gestión de PQRS',
-                'area_causante'=> 'Urgencias',
-                'ordeestaacs'  => 'Abierto',
-                'ordefecregd'  => '2026-05-01T08:00:00',
-                'ordefecvend'  => '2026-06-01T08:00:00',
-            ],
-            [
-                'ordenumeros'  => 'ORD-2026-002',
-                'procnombres'  => 'Atención al Paciente',
-                'area_causante'=> 'Hospitalización',
-                'ordeestaacs'  => 'En proceso',
-                'ordefecregd'  => '2026-05-10T09:30:00',
-                'ordefecvend'  => '2026-05-25T09:30:00',
-            ],
-            [
-                'ordenumeros'  => 'ORD-2026-003',
-                'procnombres'  => 'Gestión de PQRS',
-                'area_causante'=> 'Consulta Externa',
-                'ordeestaacs'  => 'Cerrado',
-                'ordefecregd'  => '2026-04-15T14:00:00',
-                'ordefecvend'  => '2026-05-15T14:00:00',
-            ],
-            [
-                'ordenumeros'  => 'ORD-2026-004',
-                'procnombres'  => 'Auditoría Médica',
-                'area_causante'=> 'Cirugía',
-                'ordeestaacs'  => 'Abierto',
-                'ordefecregd'  => '2026-05-20T11:00:00',
-                'ordefecvend'  => '2026-06-20T11:00:00',
-            ],
-            [
-                'ordenumeros'  => 'ORD-2026-005',
-                'procnombres'  => 'Atención al Paciente',
-                'area_causante'=> 'Pediatría',
-                'ordeestaacs'  => 'En proceso',
-                'ordefecregd'  => '2026-05-22T07:45:00',
-                'ordefecvend'  => '2026-06-05T07:45:00',
-            ],
-        ];
-    }
-
-    private function fichaDemo(string $ordenumeros): array
-    {
-        $fichas = [
-            'ORD-2026-001' => [
-                'caso' => [
-                    'ordenumeros'    => 'ORD-2026-001',
-                    'procnombres'    => 'Gestión de PQRS',
-                    'area_causante'  => 'Urgencias',
-                    'usuacodigos'    => 'JPEREZ',
-                    'ordeestaacs'    => 'Abierto',
-                    'ordeestaans'    => null,
-                    'ordeobservs'    => 'Paciente refiere demora excesiva en la atención de urgencias el día 01 de mayo.',
-                    'ordefecingd'    => '2026-05-01T08:00:00',
-                    'ordefecregd'    => '2026-05-01T08:15:00',
-                    'ordefecvend'    => '2026-06-01T08:00:00',
-                    'ordefecfinad'   => null,
-                    'ordefecentn'    => null,
-                    'oremnumsegs'    => null,
-                    'tiornombres'    => 'Queja',
-                    'evennombres'    => 'Oportunidad en la atención',
-                    'merenombres'    => 'Presencial',
-                    'contidentis'    => '(12345678) María García — Cra 5 # 10-20, Cali',
-                    'oremradicas'    => 'RAD-001-2026',
-                    'tiorcodigos'    => 'QUE',
-                    'evencodigos'    => 'OPO',
-                    'causcodigos'    => 'DEM',
-                    'priocodigos'    => 'Alta',
-                    'infrcodigos'    => null,
-                    'infrnombres'    => null,
-                    'locanombres'    => 'Cali - Valle del Cauca',
-                    'dependencia'    => 'Urgencias Adultos',
-                    'paciente_nombre'=> 'Carlos Alberto Ruiz Gómez',
-                    'paciindentis'   => '98765432',
-                    'pacitelefons'   => '6024567890',
-                    'pacinumcels'    => '3001234567',
-                    'pacihisclis'    => 'HC-00123456',
-                    'sesonombres'    => 'Contributivo',
-                    'cousnombres'    => 'Paciente Activo',
-                    'ipsenombres'    => 'Nueva EPS',
-                    'clienombres'    => null,
-                    'grinnombres'    => null,
-                    'uesinv'         => null,
-                    'tiexnombres'    => null,
-                    'valproc'        => null,
-                    'diagnostico'    => null,
-                ],
-                'causnombres' => 'Demora en la atención',
-                'anexos' => [
-                    ['id' => 1, 'anexnombarch' => 'derecho_peticion.pdf', 'anexrutaarch' => null],
-                    ['id' => 2, 'anexnombarch' => 'historia_clinica.pdf', 'anexrutaarch' => null],
-                ],
-                'actas' => [
-                    [
-                        'actacodigos'  => 'ACT-001-2026',
-                        'tarea'        => ['tarenombres' => 'Investigación interna'],
-                        'estadoacta'   => ['esacnombres' => 'En gestión'],
-                        'actafechingn' => '2026-05-02T09:00:00',
-                        'actafechinin' => '2026-05-02T09:00:00',
-                        'actafechvenn' => '2026-05-20T09:00:00',
-                        'organizacion' => ['organombres' => 'Jefatura de Urgencias'],
-                        'actaactivas'  => 'A',
-                        'usuacodigos'  => 'JPEREZ',
-                        'transferencias' => [
-                            [
-                                'id'           => 1,
-                                'organizacion' => ['organombres' => 'Calidad y Seguridad del Paciente'],
-                                'trtafechan'   => '2026-05-05T10:00:00',
-                                'trtafecingn'  => '2026-05-05T09:30:00',
-                                'trtaobservas' => 'Se traslada para análisis de causa raíz.',
-                            ],
-                        ],
-                        'actaempresas' => [
-                            [
-                                'acemnumeros'  => 'ATE-001-2026',
-                                'estadoacta'   => ['esacnombres' => 'Atendida'],
-                                'acemfeccren'  => '2026-05-03T08:00:00',
-                                'acemfecaten'  => '2026-05-03T10:00:00',
-                                'acemhorainn'  => 36000,
-                                'acemhorafin'  => 39600,
-                                'organizacion' => ['organombres' => 'Jefatura de Urgencias'],
-                                'acemusuars'   => 'Dr. Luis Martínez',
-                                'acemobservas' => 'Se contactó al paciente. Refiere que esperó 4 horas sin ser atendido.',
-                                'acemradicas'  => 'RAD-ATE-001',
-                                'acemnomexpes' => null,
-                                'acemnumexpes' => null,
-                                'acemaperturs' => null,
-                                'actividades'  => [
-                                    ['acticodigos' => 'ACT01', 'actinombres' => 'Llamada telefónica'],
-                                    ['acticodigos' => 'ACT02', 'actinombres' => 'Revisión de historia clínica'],
-                                ],
-                                'archivos' => [
-                                    ['archcodigon' => 'ARC001', 'archnombres' => 'respuesta_inicial.pdf', 'archrelacion' => 'ATE-001-2026'],
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-        ];
-
-        // Para casos no definidos explícitamente, generar una ficha genérica
-        if (!isset($fichas[$ordenumeros])) {
-            return [
-                'caso' => [
-                    'ordenumeros'    => $ordenumeros,
-                    'procnombres'    => 'Gestión de PQRS',
-                    'area_causante'  => 'Área General',
-                    'usuacodigos'    => 'ADMIN',
-                    'ordeestaacs'    => 'Abierto',
-                    'ordeestaans'    => null,
-                    'ordeobservs'    => 'Caso de prueba generado automáticamente.',
-                    'ordefecingd'    => now()->toISOString(),
-                    'ordefecregd'    => now()->toISOString(),
-                    'ordefecvend'    => now()->addMonth()->toISOString(),
-                    'ordefecfinad'   => null,
-                    'ordefecentn'    => null,
-                    'oremnumsegs'    => null,
-                    'tiornombres'    => 'Queja',
-                    'evennombres'    => 'General',
-                    'merenombres'    => 'Presencial',
-                    'contidentis'    => null,
-                    'oremradicas'    => null,
-                    'tiorcodigos'    => 'QUE',
-                    'evencodigos'    => 'GEN',
-                    'causcodigos'    => null,
-                    'priocodigos'    => 'Media',
-                    'infrcodigos'    => null,
-                    'infrnombres'    => null,
-                    'locanombres'    => null,
-                    'dependencia'    => null,
-                    'paciente_nombre'=> null,
-                    'paciindentis'   => null,
-                    'pacitelefons'   => null,
-                    'pacinumcels'    => null,
-                    'pacihisclis'    => null,
-                    'sesonombres'    => null,
-                    'cousnombres'    => null,
-                    'ipsenombres'    => null,
-                    'clienombres'    => null,
-                    'grinnombres'    => null,
-                    'uesinv'         => null,
-                    'tiexnombres'    => null,
-                    'valproc'        => null,
-                    'diagnostico'    => null,
-                ],
-                'causnombres' => null,
-                'anexos'      => [],
-                'actas'       => [],
-            ];
+        if (empty($ts) || ! is_numeric($ts)) {
+            return null;
         }
 
-        return $fichas[$ordenumeros];
+        return (new DateTime('@'.(int) $ts))
+            ->setTimezone(new DateTimeZone(self::TZ))
+            ->format('Y/m/d H:i:s');
     }
 
-    private function fichaExiste(string $ordenumeros): bool
+    /** Convierte segundos desde medianoche a "HH:MM:SS", o null. */
+    private function hora($segs): ?string
     {
-        // TODO: Reemplazar con consulta real → Orden::where('ordenumeros', $ordenumeros)->exists()
-        $codigos = array_column($this->casosDemo(), 'ordenumeros');
-        return in_array($ordenumeros, $codigos, true);
+        if (! is_numeric($segs)) {
+            return null;
+        }
+
+        $s = (int) $segs;
+
+        return sprintf('%02d:%02d:%02d', intdiv($s, 3600), intdiv($s % 3600, 60), $s % 60);
+    }
+
+    /** Une partes de un nombre en un solo string, o null. */
+    private function nombre(array $partes): ?string
+    {
+        $n = trim(implode(' ', array_filter(array_map(fn ($p) => trim((string) $p), $partes))));
+
+        return $n !== '' ? $n : null;
     }
 
     // ─── Actions ──────────────────────────────────────────────────────────────
 
     public function index(Request $request): Response
     {
+        $error = $request->session()->get('error');
+        $recientes = [];
+
+        try {
+            $recientes = DB::connection(self::CONEXION)->table('orden as o')
+                ->leftJoin('proceso as pr', 'pr.proccodigos', '=', 'o.proccodigos')
+                ->orderByDesc('o.ordefecregd')
+                ->limit(10)
+                ->get(['o.ordenumeros', 'o.ordefecregd', 'pr.procnombres'])
+                ->map(fn ($r) => [
+                    'ordenumeros' => $r->ordenumeros,
+                    'procnombres' => $r->procnombres,
+                    'ordefecregd' => $this->fechaHora($r->ordefecregd),
+                ])->all();
+        } catch (Throwable $e) {
+            $error = $error ?? 'No se pudo conectar a la base de datos CROSS. Verifica que el túnel SSH esté activo.';
+        }
+
         return Inertia::render('casos/index', [
-            'error' => $request->session()->get('error'),
+            'error' => $error,
+            'recientes' => $recientes,
         ]);
     }
 
     public function show(string $ordenumeros): Response|RedirectResponse
     {
-        if (!$this->fichaExiste($ordenumeros)) {
+        try {
+            $ficha = $this->consultarCaso($ordenumeros);
+        } catch (Throwable $e) {
+            return redirect()->route('casos.index')
+                ->with('error', 'No se pudo consultar el caso. Verifica que el túnel SSH a CROSS esté activo.');
+        }
+
+        if ($ficha === null) {
             return redirect()->route('casos.index')
                 ->with('error', "No se encontró ningún caso con el número: {$ordenumeros}");
         }
 
-        $ficha = $this->fichaDemo($ordenumeros);
-
         return Inertia::render('casos/show', [
-            'caso'        => (object) $ficha['caso'],
-            'causnombres' => $ficha['causnombres'],
-            'anexos'      => $ficha['anexos'],
-            'actas'       => $ficha['actas'],
+            'caso' => (object) $ficha['caso'],
+            'atenciones' => $ficha['atenciones'],
         ]);
+    }
+
+    // ─── Consultas a CROSS ──────────────────────────────────────────────────────
+
+    private function consultarCaso(string $ordenumeros): ?array
+    {
+        $row = DB::connection(self::CONEXION)->table('orden as o')
+            ->leftJoin('ordenempresa as oe', 'oe.ordenumeros', '=', 'o.ordenumeros')
+            ->leftJoin('organizacion as ac', 'ac.orgacodigos', '=', 'o.ordesitiejes')
+            ->leftJoin('tipoorden as ti', 'ti.tiorcodigos', '=', 'oe.tiorcodigos')
+            ->leftJoin('evento as ev', function ($j) {
+                $j->on('ev.tiorcodigos', '=', 'oe.tiorcodigos')
+                    ->on('ev.evencodigos', '=', 'oe.evencodigos');
+            })
+            ->leftJoin('causa as ca', function ($j) {
+                $j->on('ca.tiorcodigos', '=', 'oe.tiorcodigos')
+                    ->on('ca.evencodigos', '=', 'oe.evencodigos')
+                    ->on('ca.causcodigos', '=', 'oe.causcodigos');
+            })
+            ->leftJoin('mediorecepcion as me', 'me.merecodigos', '=', 'oe.merecodigos')
+            ->leftJoin('localizacion as lo', 'lo.locacodigos', '=', 'oe.locacodigos')
+            ->leftJoin('prioridad as pi', 'pi.priocodigos', '=', 'oe.priocodigos')
+            ->leftJoin('paciente as pa', 'pa.paciindentis', '=', 'oe.paciindentis')
+            ->leftJoin('segurisocial as se', 'se.sesocodigos', '=', 'oe.sesocodigos')
+            ->leftJoin('condiusuario as cu', 'cu.couscodigos', '=', 'oe.couscodigos')
+            ->leftJoin('ipsservicio as ip', 'ip.ipsecodigos', '=', 'oe.ipsecodigos')
+            // Reclamante: contidentis -> solicitante -> contacto -> localizacion
+            ->leftJoin('solicitante as so', 'so.solicodigos', '=', 'oe.contidentis')
+            ->leftJoin('contacto as co', 'co.contcodigon', '=', 'so.contcodigon')
+            ->leftJoin('localizacion as clo', 'clo.locacodigos', '=', 'co.locacodigos')
+            ->where('o.ordenumeros', $ordenumeros)
+            ->select([
+                'o.ordenumeros', 'o.ordeobservs', 'o.ordesitiejes',
+                'o.ordefecregd', 'o.ordefecingd', 'o.ordefecvend', 'o.ordefecfinad',
+                'ac.organombres as area_causante',
+                'ti.tiornombres', 'ev.evennombres', 'ca.causnombres',
+                'me.merenombres', 'lo.locanombres', 'pi.prionombres',
+                'se.sesonombres', 'cu.cousnombres', 'ip.ipsenombres',
+                'oe.paciindentis',
+                'pa.paciprinoms', 'pa.pacisegnoms', 'pa.pacipriapes', 'pa.pacisegapes',
+                'pa.pacitelefons', 'pa.pacinumcels', 'pa.pacihisclis',
+                'co.contindentis',
+                'co.contprinoms', 'co.contsegnoms', 'co.contpriapes', 'co.contsegapes',
+                'co.contdirecios', 'clo.locanombres as contacto_loc',
+            ])
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        // Paciente: "(id) NOMBRE"  +  "Tel: x Cel: y"
+        $pacienteNombre = $this->nombre([$row->paciprinoms, $row->pacisegnoms, $row->pacipriapes, $row->pacisegapes]);
+        $paciente = $row->paciindentis
+            ? '('.$row->paciindentis.') '.($pacienteNombre ?? '')
+            : $pacienteNombre;
+        $pacienteContacto = $row->paciindentis
+            ? 'Tel: '.trim((string) $row->pacitelefons).' Cel: '.trim((string) $row->pacinumcels)
+            : null;
+
+        // Reclamante: "(id)" / nombre / "direccion localizacion"
+        $reclamanteNombre = $this->nombre([$row->contprinoms, $row->contsegnoms, $row->contpriapes, $row->contsegapes]);
+        $reclamanteExtra = null;
+        if ($row->contindentis) {
+            $dir = trim((string) $row->contdirecios) ?: '-';
+            $loc = trim((string) $row->contacto_loc) ?: '-';
+            $reclamanteExtra = $dir.' '.$loc;
+        }
+
+        $caso = [
+            'numero' => $row->ordenumeros,
+            'fecha_registro' => $this->fechaHora($row->ordefecregd),
+            'fecha_digitacion' => $this->fechaHora($row->ordefecingd),
+            'fecha_vencimiento' => $this->fechaHora($row->ordefecvend),
+            'fecha_finalizacion' => $this->fechaHora($row->ordefecfinad),
+            'tipo_caso' => $row->tiornombres,
+            'clasificacion' => $row->evennombres,
+            'subclasificacion' => $row->causnombres,
+            'medio_recepcion' => $row->merenombres,
+            'paciente' => $paciente,
+            'paciente_contacto' => $pacienteContacto,
+            'historia_clinica' => $row->pacihisclis,
+            'seguridad_social' => $row->sesonombres,
+            'condicion_usuario' => $row->cousnombres,
+            'eps' => $row->ipsenombres,
+            'reclamante_id' => $row->contindentis ? '('.$row->contindentis.')' : null,
+            'reclamante_nombre' => $reclamanteNombre,
+            'reclamante_extra' => $reclamanteExtra,
+            'localizacion' => $row->locanombres,
+            'area_causante' => $row->area_causante ?: $row->ordesitiejes,
+            'grupo_interes' => $this->consultarGrupoInteres($ordenumeros),
+            'prioridad' => $row->prionombres,
+            'observaciones' => $row->ordeobservs,
+        ];
+
+        return [
+            'caso' => $caso,
+            'atenciones' => $this->consultarAtenciones($ordenumeros),
+        ];
+    }
+
+    /** Grupos de interés del caso, unidos por coma. */
+    private function consultarGrupoInteres(string $ordenumeros): ?string
+    {
+        $grupos = DB::connection(self::CONEXION)->table('ordengruposinteres as og')
+            ->leftJoin('gruposinteres as g', 'g.grincodigos', '=', 'og.grincodigos')
+            ->where('og.ordenumeros', $ordenumeros)
+            ->pluck('g.grinnombres')
+            ->filter()
+            ->all();
+
+        return $grupos ? implode(', ', $grupos) : null;
+    }
+
+    /** Atenciones del caso (todas las actas), con su personal. */
+    private function consultarAtenciones(string $ordenumeros): array
+    {
+        $atenciones = DB::connection(self::CONEXION)->table('actaempresa as ae')
+            ->join('acta as a', 'a.actacodigos', '=', 'ae.actacodigos')
+            ->leftJoin('estadoacta as es', 'es.esaccodigos', '=', 'ae.esaccodigos')
+            ->leftJoin('organizacion as og', 'og.orgacodigos', '=', 'ae.orgacodigos')
+            ->where('a.ordenumeros', $ordenumeros)
+            ->orderBy('ae.acemfeccren')
+            ->get([
+                'ae.acemusuars', 'ae.acemfeccren', 'ae.acemfecaten',
+                'ae.acemhorainn', 'ae.acemhorafin', 'ae.acemobservas',
+                'es.esacnombres', 'og.organombres',
+            ]);
+
+        return $atenciones->map(fn ($ae) => [
+            'estado' => $ae->esacnombres,
+            'registro' => $this->fechaHora($ae->acemfeccren),
+            'atencion' => $this->fechaHora($ae->acemfecaten),
+            'hora_inicial' => $this->hora($ae->acemhorainn),
+            'hora_final' => $this->hora($ae->acemhorafin),
+            'dependencia' => $ae->organombres,
+            'personal' => $this->consultarPersonal($ae->acemusuars),
+            'observaciones' => $ae->acemobservas,
+        ])->all();
+    }
+
+    /** Personal de una atención vía grupo -> grupodetalle -> personal. */
+    private function consultarPersonal($grupcodigon): array
+    {
+        if (empty($grupcodigon)) {
+            return [];
+        }
+
+        $personal = DB::connection(self::CONEXION)->table('grupodetalle as gd')
+            ->join('personal as p', 'p.perscodigos', '=', 'gd.perscodigos')
+            ->where('gd.grupcodigon', $grupcodigon)
+            ->get(['p.persidentifs', 'p.persnombres', 'p.persapell1s', 'p.persapell2s', 'gd.persrespons']);
+
+        return $personal->values()->map(function ($p, $i) {
+            $nombre = $this->nombre([$p->persnombres, $p->persapell1s, $p->persapell2s]);
+            $resp = $p->persrespons === 'S' ? '*' : '';
+
+            return ($i + 1).'. ('.$p->persidentifs.') '.$nombre.$resp;
+        })->all();
     }
 }
