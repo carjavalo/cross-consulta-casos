@@ -40,7 +40,7 @@ export default function CasosIndex({ error, recientes = [] }: Props) {
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
-                            placeholder="Ej. ORD-2026-001"
+                            placeholder="Ej. 1185712026"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             autoFocus
