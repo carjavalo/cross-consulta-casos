@@ -48,20 +48,31 @@ interface Props {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function Row({ label, children }: { label: string; children?: React.ReactNode }) {
+function Field({
+    label,
+    children,
+    className = '',
+}: {
+    label: string;
+    children?: React.ReactNode;
+    className?: string;
+}) {
     return (
-        <div className="flex flex-col gap-0.5 border-b border-blue-50 py-1.5 sm:flex-row sm:gap-2">
-            <dt className="font-medium text-[#164ca3] sm:w-64 sm:shrink-0">{label}</dt>
-            <span className="hidden text-gray-400 sm:inline">:</span>
-            <dd className="flex-1 whitespace-pre-line text-gray-800">{children}</dd>
+        <div className={`min-w-0 ${className}`}>
+            <dt className="text-[10px] font-semibold tracking-wide text-[#164ca3]/70 uppercase">
+                {label}
+            </dt>
+            <dd className="mt-0.5 text-sm leading-snug break-words whitespace-pre-line text-gray-800">
+                {children || '—'}
+            </dd>
         </div>
     );
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
     return (
-        <div className="mt-6 rounded-t-lg bg-[#164ca3] px-4 py-2 first:mt-0">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-white">{children}</h2>
+        <div className="rounded-t-md bg-[#164ca3] px-3 py-1.5">
+            <h2 className="text-xs font-semibold tracking-wide text-white uppercase">{children}</h2>
         </div>
     );
 }
@@ -71,9 +82,9 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export default function CasoShow({ caso, atenciones }: Props) {
     return (
         <ConsultaLayout title={`Caso ${caso.numero}`}>
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-5xl">
                 {/* Barra de acciones */}
-                <div className="mb-4 flex items-center justify-between print:hidden">
+                <div className="mb-3 flex items-center justify-between print:hidden">
                     <Link
                         href="/casos"
                         className="inline-flex items-center gap-1 text-sm text-[#164ca3] hover:underline"
@@ -93,68 +104,85 @@ export default function CasoShow({ caso, atenciones }: Props) {
 
                 {/* Ficha de Caso */}
                 <SectionTitle>Ficha de Caso</SectionTitle>
-                <dl className="rounded-b-lg border border-t-0 border-blue-100 px-4 py-2">
-                    <Row label="Número de Caso">{caso.numero}</Row>
-                    <Row label="Fecha de registro">{caso.fecha_registro}</Row>
-                    <Row label="Fecha de digitación">{caso.fecha_digitacion}</Row>
-                    <Row label="Fecha de vencimiento">{caso.fecha_vencimiento}</Row>
-                    <Row label="Fecha de finalización">{caso.fecha_finalizacion}</Row>
-                    <Row label="Tipo de Caso">{caso.tipo_caso}</Row>
-                    <Row label="Clasificación">{caso.clasificacion}</Row>
-                    <Row label="Subclasificación">{caso.subclasificacion}</Row>
-                    <Row label="Medio recepción">{caso.medio_recepcion}</Row>
-                    <Row label="Paciente">
-                        {caso.paciente}
-                        {caso.paciente_contacto && (
-                            <>
-                                {'\n'}
-                                {caso.paciente_contacto}
-                            </>
-                        )}
-                    </Row>
-                    <Row label="Número de Historia clínica">{caso.historia_clinica}</Row>
-                    <Row label="Seguridad social">{caso.seguridad_social}</Row>
-                    <Row label="Condición del usuario">{caso.condicion_usuario}</Row>
-                    <Row label="Emp. aseguradora de salud">{caso.eps}</Row>
-                    <Row label="Acudiente/reclamante">
+                <dl className="mb-4 grid grid-cols-2 gap-x-5 gap-y-2.5 rounded-b-md border border-t-0 border-blue-100 bg-white p-4 sm:grid-cols-3 lg:grid-cols-4">
+                    <Field label="Número de Caso">{caso.numero}</Field>
+                    <Field label="Tipo de Caso">{caso.tipo_caso}</Field>
+                    <Field label="Prioridad">{caso.prioridad}</Field>
+                    <Field label="Medio recepción">{caso.medio_recepcion}</Field>
+
+                    <Field label="Fecha de registro">{caso.fecha_registro}</Field>
+                    <Field label="Fecha de digitación">{caso.fecha_digitacion}</Field>
+                    <Field label="Fecha de vencimiento">{caso.fecha_vencimiento}</Field>
+                    <Field label="Fecha de finalización">{caso.fecha_finalizacion}</Field>
+
+                    <Field label="Clasificación" className="col-span-2">
+                        {caso.clasificacion}
+                    </Field>
+                    <Field label="Subclasificación" className="col-span-2">
+                        {caso.subclasificacion}
+                    </Field>
+
+                    <Field label="Paciente" className="col-span-2">
+                        {[caso.paciente, caso.paciente_contacto].filter(Boolean).join('\n')}
+                    </Field>
+                    <Field label="Acudiente/reclamante" className="col-span-2">
                         {[caso.reclamante_id, caso.reclamante_nombre, caso.reclamante_extra]
                             .filter(Boolean)
                             .join('\n')}
-                    </Row>
-                    <Row label="Localización">{caso.localizacion}</Row>
-                    <Row label="Area causante">{caso.area_causante}</Row>
-                    <Row label="Grupo de interés">{caso.grupo_interes}</Row>
-                    <Row label="Prioridad">{caso.prioridad}</Row>
-                    <div className="py-2">
-                        <span className="font-medium text-[#164ca3]">Observaciones : </span>
-                        <span className="whitespace-pre-line text-gray-800">{caso.observaciones}</span>
-                    </div>
+                    </Field>
+
+                    <Field label="Número de Historia clínica">{caso.historia_clinica}</Field>
+                    <Field label="Seguridad social">{caso.seguridad_social}</Field>
+                    <Field label="Condición del usuario">{caso.condicion_usuario}</Field>
+                    <Field label="Emp. aseguradora de salud">{caso.eps}</Field>
+
+                    <Field label="Localización">{caso.localizacion}</Field>
+                    <Field label="Area causante">{caso.area_causante}</Field>
+                    <Field label="Grupo de interés" className="col-span-2">
+                        {caso.grupo_interes}
+                    </Field>
+
+                    <Field
+                        label="Observaciones"
+                        className="col-span-2 sm:col-span-3 lg:col-span-4"
+                    >
+                        {caso.observaciones}
+                    </Field>
                 </dl>
 
                 {/* Atenciones (solo si el caso tiene) */}
                 {atenciones.length > 0 && (
                     <>
                         <SectionTitle>Atenciones</SectionTitle>
-                        <div className="space-y-4 rounded-b-lg border border-t-0 border-blue-100 p-4">
+                        <div className="space-y-3 rounded-b-md border border-t-0 border-blue-100 bg-white p-4">
                             {atenciones.map((a, idx) => (
-                                <dl
-                                    key={idx}
-                                    className="rounded-md border border-gray-200 px-4 py-2"
-                                >
-                                    <Row label="Estado">{a.estado}</Row>
-                                    <Row label="Registro">{a.registro}</Row>
-                                    <Row label="Atención">{a.atencion}</Row>
-                                    <Row label="Hora inicial">{a.hora_inicial}</Row>
-                                    <Row label="Hora final">{a.hora_final}</Row>
-                                    <Row label="Dependencia">{a.dependencia}</Row>
-                                    <Row label="Personal">{a.personal.join('\n')}</Row>
-                                    <div className="py-2">
-                                        <span className="font-medium text-[#164ca3]">Observaciones</span>
-                                        <p className="mt-0.5 whitespace-pre-line text-gray-800">
-                                            {a.observaciones}
-                                        </p>
+                                <div key={idx} className="rounded-md border border-gray-200 p-3">
+                                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                                        <span className="rounded bg-[#164ca3]/10 px-2 py-0.5 text-xs font-semibold text-[#164ca3]">
+                                            {a.estado || '—'}
+                                        </span>
+                                        {a.dependencia && (
+                                            <span className="text-xs text-gray-500">
+                                                {a.dependencia}
+                                            </span>
+                                        )}
                                     </div>
-                                </dl>
+                                    <dl className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-4">
+                                        <Field label="Registro">{a.registro}</Field>
+                                        <Field label="Atención">{a.atencion}</Field>
+                                        <Field label="Hora inicial">{a.hora_inicial}</Field>
+                                        <Field label="Hora final">{a.hora_final}</Field>
+                                        <Field label="Personal" className="col-span-2 sm:col-span-4">
+                                            {a.personal.join('\n')}
+                                        </Field>
+                                        <Field
+                                            label="Observaciones"
+                                            className="col-span-2 sm:col-span-4"
+                                        >
+                                            {a.observaciones}
+                                        </Field>
+                                    </dl>
+                                </div>
                             ))}
                         </div>
                     </>
