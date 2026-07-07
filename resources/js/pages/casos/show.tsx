@@ -1,5 +1,5 @@
 import ConsultaLayout from '@/layouts/consulta-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ChevronLeft, Printer } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -71,8 +71,6 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 export default function CasoShow({ caso, atenciones }: Props) {
     return (
         <ConsultaLayout title={`Caso ${caso.numero}`}>
-            <Head title={`Caso ${caso.numero}`} />
-
             <div className="mx-auto max-w-4xl">
                 {/* Barra de acciones */}
                 <div className="mb-4 flex items-center justify-between print:hidden">

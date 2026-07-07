@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\CrossTunnel;
 use DateTime;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,18 @@ class CasoController extends Controller
         return (new DateTime('@'.(int) $ts))
             ->setTimezone(new DateTimeZone(self::TZ))
             ->format('Y/m/d H:i:s');
+    }
+
+    /** Convierte un timestamp Unix a "d/m/Y" (solo fecha) en hora de Colombia, o null. */
+    private function fechaCorta($ts): ?string
+    {
+        if (empty($ts) || ! is_numeric($ts)) {
+            return null;
+        }
+
+        return (new DateTime('@'.(int) $ts))
+            ->setTimezone(new DateTimeZone(self::TZ))
+            ->format('d/m/Y');
     }
 
     /** Convierte segundos desde medianoche a "HH:MM:SS", o null. */
@@ -59,6 +72,8 @@ class CasoController extends Controller
         $recientes = [];
 
         try {
+            CrossTunnel::ensure();
+
             $recientes = DB::connection(self::CONEXION)->table('orden as o')
                 ->leftJoin('proceso as pr', 'pr.proccodigos', '=', 'o.proccodigos')
                 ->orderByDesc('o.ordefecregd')
@@ -67,7 +82,7 @@ class CasoController extends Controller
                 ->map(fn ($r) => [
                     'ordenumeros' => $r->ordenumeros,
                     'procnombres' => $r->procnombres,
-                    'ordefecregd' => $this->fechaHora($r->ordefecregd),
+                    'fecha' => $this->fechaCorta($r->ordefecregd),
                 ])->all();
         } catch (Throwable $e) {
             $error = $error ?? 'No se pudo conectar a la base de datos CROSS. Verifica que el túnel SSH esté activo.';
@@ -82,6 +97,8 @@ class CasoController extends Controller
     public function show(string $ordenumeros): Response|RedirectResponse
     {
         try {
+            CrossTunnel::ensure();
+
             $ficha = $this->consultarCaso($ordenumeros);
         } catch (Throwable $e) {
             return redirect()->route('casos.index')

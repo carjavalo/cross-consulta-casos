@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('welcome');
+    return redirect()->route('casos.index');
 })->name('home');
 
 Route::middleware(['auth'])->group(function () {
@@ -14,7 +14,8 @@ Route::middleware(['auth'])->group(function () {
     })->name('dashboard');
 });
 
-// Rutas de casos sin auth (datos de prueba hardcodeados)
+// Consulta pública de casos (acceso restringido a nivel de red/VPN del hospital).
+// Consulta la base de datos CROSS en tiempo real; NO son datos de prueba.
 Route::get('casos', [CasoController::class, 'index'])->name('casos.index');
 Route::get('casos/{ordenumeros}', [CasoController::class, 'show'])->name('casos.show');
 

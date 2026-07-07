@@ -6,8 +6,7 @@ import { useState } from 'react';
 interface Reciente {
     ordenumeros: string;
     procnombres: string | null;
-    ordeestaacs: string | null;
-    ordefecregd: string | null;
+    fecha: string | null;
 }
 
 interface Props {
@@ -40,6 +39,7 @@ export default function CasosIndex({ error, recientes = [] }: Props) {
                         <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
                         <input
                             type="text"
+                            aria-label="Número de caso"
                             placeholder="Ej. 1185712026"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -77,8 +77,8 @@ export default function CasosIndex({ error, recientes = [] }: Props) {
                                     >
                                         <span className="font-medium text-[#164ca3]">{r.ordenumeros}</span>
                                         <span className="flex-1 truncate text-gray-600">{r.procnombres ?? '—'}</span>
-                                        <span className="text-xs text-gray-400">
-                                            {r.ordefecregd ? new Date(r.ordefecregd).toLocaleDateString('es-CO') : ''}
+                                        <span className="text-xs text-gray-500">
+                                            {r.fecha ?? ''}
                                         </span>
                                     </button>
                                 </li>
